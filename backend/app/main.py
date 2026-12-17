@@ -1,17 +1,19 @@
 import os
-from pathlib import Path
 from contextlib import asynccontextmanager
+from pathlib import Path
+
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.routers import videos, chat, auth, history
-from app.database import init_db, is_database_configured
-
+# The routers initialise their services from the environment at import time.
 load_dotenv()
+
+from app.database import init_db
+from app.routers import auth, chat, history, videos
 
 # Static files directory (frontend build output)
 STATIC_DIR = Path(__file__).parent.parent / "static"

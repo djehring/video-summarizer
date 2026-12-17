@@ -44,6 +44,19 @@ npm run dev
 ```
 Then open http://localhost:5173
 
+### YouTube transcript requests
+
+The web app fetches captions directly by default. If YouTube blocks your host,
+set `WEBSHARE_USERNAME` and `WEBSHARE_PASSWORD` in `backend/.env` or the backend
+service environment. Webshare takes precedence over a generic `PROXY_URL`.
+
+The backend tries the UK Webshare pool twice, then the general pool twice if
+YouTube blocks the request or the connection fails. Set `WEBSHARE_COUNTRY` to
+another two-letter country code to change the preferred pool, or leave it empty
+to use the general pool throughout. A location already specified in the
+Webshare username takes precedence. Direct and generic proxy connections get
+one retry. Missing captions are reported immediately.
+
 ## CLI Usage
 
 ### Quick command:

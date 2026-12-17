@@ -1,16 +1,20 @@
-import re
 import json
 import os
+import re
 from html import unescape
 from urllib.parse import unquote
 
-from youtube_transcript_api import YouTubeTranscriptApi
-from youtube_transcript_api.proxies import GenericProxyConfig, WebshareProxyConfig
-
-from app.models import VideoMetadata, References, VideoAnalysis, EnrichedReference, EnrichedPerson
-from openai import OpenAI
 import httpx
+from openai import OpenAI
 
+from app.models import (
+    EnrichedPerson,
+    EnrichedReference,
+    References,
+    VideoAnalysis,
+    VideoMetadata,
+)
+from app.services.transcripts import fetch_transcript
 
 # Common transcript mispronunciations mapped to correct names
 # Key: lowercase mispronunciation, Value: correct name
@@ -122,23 +126,6 @@ class VideoSummarizer:
         self._openai = OpenAI(api_key=os.getenv("OPENAI_API_KEY")) if os.getenv("OPENAI_API_KEY") else None
         self._openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         self._youtube_api_key = os.getenv("YOUTUBE_API_KEY")
-
-        # Set up youtube-transcript-api with optional proxy
-        # Webshare (recommended): set WEBSHARE_USERNAME + WEBSHARE_PASSWORD
-        # Generic proxy: set PROXY_URL (e.g., http://user:pass@host:port)
-        proxy_config = None
-        ws_user = os.getenv("WEBSHARE_USERNAME")
-        ws_pass = os.getenv("WEBSHARE_PASSWORD")
-        if ws_user and ws_pass:
-            proxy_config = WebshareProxyConfig(
-                proxy_username=ws_user,
-                proxy_password=ws_pass,
-            )
-        else:
-            proxy_url = os.getenv("PROXY_URL")
-            if proxy_url:
-                proxy_config = GenericProxyConfig(https_url=proxy_url)
-        self._ytt_api = YouTubeTranscriptApi(proxy_config=proxy_config)
 
     def _extract_studies_ai(self, transcript: str, description: str = "", max_items: int = 8) -> list[str]:
         """Use OpenAI to extract explicit study/paper/dataset mentions when regex finds none."""
@@ -495,29 +482,6 @@ TEXT:
                 return match.group(1)
         return None
 
-    def _fetch_transcript(self, video_id: str) -> str:
-        """Fetch transcript using youtube-transcript-api (no cookies needed)."""
-        from youtube_transcript_api._errors import TranscriptsDisabled, NoTranscriptFound
-
-        try:
-            fetched = self._ytt_api.fetch(video_id, languages=["en"])
-            return " ".join(snippet.text for snippet in fetched)
-        except TranscriptsDisabled:
-            raise RuntimeError(
-                "This video has no captions/subtitles available."
-            )
-        except NoTranscriptFound:
-            raise RuntimeError(
-                "No English transcript found for this video."
-            )
-        except Exception as e:
-            err = str(e)
-            if "RequestBlocked" in err or "blocked" in err.lower():
-                raise RuntimeError(
-                    "YouTube blocked the request. A proxy (PROXY_URL) may be needed for cloud deployments."
-                )
-            raise RuntimeError(f"Failed to fetch transcript: {err}")
-
     def _parse_iso8601_duration(self, duration_str: str) -> int:
         """Parse ISO 8601 duration (e.g., PT1H2M3S) to seconds."""
         match = re.match(r'PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?', duration_str or '')
@@ -863,7 +827,7 @@ Please provide the summary in Markdown format."""
             raise ValueError(f"Could not extract video ID from URL: {url}")
 
         # Fetch transcript and metadata (no yt-dlp, no cookies)
-        transcript = self._fetch_transcript(video_id)
+        transcript = fetch_transcript(video_id)
         info = self._fetch_metadata(video_id, url)
         refs = self.extract_references(transcript, info.get('description', ''))
 
