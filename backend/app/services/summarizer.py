@@ -124,7 +124,7 @@ KNOWN_PEOPLE_PROFILES: dict[str, dict] = {
 class VideoSummarizer:
     def __init__(self):
         self._openai = OpenAI(api_key=os.getenv("OPENAI_API_KEY")) if os.getenv("OPENAI_API_KEY") else None
-        self._openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+        self._openai_model = os.getenv("OPENAI_MODEL", "gpt-5.2")
         self._youtube_api_key = os.getenv("YOUTUBE_API_KEY")
 
     def _extract_studies_ai(self, transcript: str, description: str = "", max_items: int = 8) -> list[str]:

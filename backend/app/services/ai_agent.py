@@ -6,7 +6,7 @@ from app.models import VideoAnalysis
 class AIAgent:
     def __init__(self):
         self.client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-        self.model = os.getenv("OPENAI_MODEL", "gpt-4o")
+        self.model = os.getenv("OPENAI_MODEL", "gpt-5.2")
 
     def _build_system_prompt(self, analysis: VideoAnalysis, extra_context: str | None = None) -> str:
         """Build system prompt with video context."""
@@ -193,7 +193,7 @@ Format everything in clean Markdown with tables using | syntax. Be thorough but 
         if not image_base64:
             return text
         
-        # Multi-modal content for GPT-4o vision
+        # Multi-modal content for vision input
         content = [
             {"type": "text", "text": text}
         ]

@@ -292,7 +292,7 @@ class ExaAgent:
         # Initialize OpenAI for query refinement
         openai_key = os.getenv("OPENAI_API_KEY")
         self.openai_client = OpenAI(api_key=openai_key) if openai_key else None
-        self.openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+        self.openai_model = os.getenv("OPENAI_MODEL", "gpt-5.2")
 
     def _refine_chat_queries(
         self,
